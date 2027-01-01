@@ -27,7 +27,7 @@ func _draw() -> void:
 	draw_circle(center, radius, Color(0.03, 0.02, 0.08, 0.82))
 	var scale_factor := radius / map_range
 	if player != null and is_instance_valid(player):
-		var ppos := player.global_position
+		var ppos: Vector3 = player.global_position
 		# roads
 		var road_col := Color(0.5, 0.45, 0.75, 0.5)
 		var step := 256.0

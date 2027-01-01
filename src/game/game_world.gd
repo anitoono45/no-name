@@ -338,7 +338,7 @@ func exit_interior() -> void:
 	if npcs != null:
 		npcs.clear_interior()
 	player.global_position = return_position
-	var ground := world.ground_height(return_position)
+	var ground: float = world.ground_height(return_position)
 	if ground > 0.0 and return_position.y < ground:
 		player.global_position.y = ground + 1.2
 	player.reset_velocity()
@@ -363,8 +363,8 @@ func spawn_vehicle(at_position: Vector3) -> Node3D:
 
 func summon_vehicle() -> Node3D:
 	var pos: Vector3 = player.global_position
-	var ground := world.ground_height(pos)
-	var spawn_y := maxf(pos.y + 3.0, ground + 3.0) if not Hub.in_interior else ground + 3.0
+	var ground: float = world.ground_height(pos)
+	var spawn_y: float = maxf(pos.y + 3.0, ground + 3.0) if not Hub.in_interior else ground + 3.0
 	var target := Vector3(pos.x + 5.0, spawn_y, pos.z + 5.0)
 	var v := spawn_vehicle(target)
 	GameState.notify(str(GameState.current_vehicle().get("name", "Flyer")) + " summoned")
@@ -410,7 +410,7 @@ func enter_vehicle(v: Node3D) -> void:
 func exit_vehicle() -> void:
 	if vehicle != null and is_instance_valid(vehicle):
 		vehicle.leave()
-		var exit_pos := vehicle.global_position + Vector3(2.6, 1.6, 2.6)
+		var exit_pos: Vector3 = vehicle.global_position + Vector3(2.6, 1.6, 2.6)
 		exit_pos.y = vehicle.global_position.y + 1.6
 		player.global_position = exit_pos
 	player.set_vehicle_mode(null)
@@ -481,7 +481,7 @@ func ride_space_elevator(destination: String) -> void:
 # ---------------------------------------------------------------------------
 func save_game() -> void:
 	var marker := "mansion" if Hub.in_interior and Hub.current_interior == "mansion" else ""
-	var pos := player.global_position
+	var pos: Vector3 = player.global_position
 	if Hub.in_interior and interior_root != null and is_instance_valid(interior_root):
 		pos = return_position
 	GameState.world_hour = env_sys.hour if env_sys != null else GameState.world_hour

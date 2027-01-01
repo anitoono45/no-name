@@ -116,8 +116,8 @@ func _refresh_streaming(force := false) -> void:
 		return
 	if zone != "ground":
 		return
-	var px := player.global_position.x
-	var pz := player.global_position.z
+	var px: float = player.global_position.x
+	var pz: float = player.global_position.z
 	var ccx := int(floor(px / WorldData.CHUNK_SIZE))
 	var ccz := int(floor(pz / WorldData.CHUNK_SIZE))
 
@@ -240,7 +240,7 @@ func _spawn_interactable(poi: Dictionary) -> void:
 func _update_sites() -> void:
 	if player == null:
 		return
-	var ppos := player.global_position
+	var ppos: Vector3 = player.global_position
 	for mid in mansion_sites.keys():
 		var msite: Dictionary = mansion_sites[mid]
 		var mpos: Vector3 = msite["pos"]

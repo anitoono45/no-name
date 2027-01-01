@@ -108,8 +108,8 @@ static func build(parent: Node3D, data: Dictionary) -> Dictionary:
 	# limbs
 	var arm_l := _limb(root, Vector3(-0.3, 1.4, 0), 0.09, 0.62, cloth_mat, skin_mat, boot_mat, -18.0)
 	var arm_r := _limb(root, Vector3(0.3, 1.4, 0), 0.09, 0.62, cloth_mat, skin_mat, boot_mat, 18.0)
-	var leg_l := _limb(root, Vector3(-0.13, 0.82, 0), 0.11, 0.78, outfit.darkened(0.15), skin_mat, boot_mat, 0.0)
-	var leg_r := _limb(root, Vector3(0.13, 0.82, 0), 0.11, 0.78, outfit.darkened(0.15), skin_mat, boot_mat, 0.0)
+	var leg_l := _limb(root, Vector3(-0.13, 0.82, 0), 0.11, 0.78, _mat(outfit.darkened(0.15), 0.9), skin_mat, boot_mat, 0.0)
+	var leg_r := _limb(root, Vector3(0.13, 0.82, 0), 0.11, 0.78, _mat(outfit.darkened(0.15), 0.9), skin_mat, boot_mat, 0.0)
 
 	# back / style extras
 	if style == 2:

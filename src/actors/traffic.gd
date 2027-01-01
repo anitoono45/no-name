@@ -107,7 +107,7 @@ func _position_vehicle(v: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	var ppos := player.global_position
+	var ppos: Vector3 = player.global_position
 	var min_gap := 22.0
 	for i in range(vehicles.size()):
 		var v: Dictionary = vehicles[i]

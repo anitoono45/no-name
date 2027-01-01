@@ -31,7 +31,7 @@ func _spawn_outdoor(index: int) -> void:
 	var rng := Util.rng(seed_value)
 	var npc = NPC.new()
 	add_child(npc)
-	var base := player.global_position if player != null else Vector3.ZERO
+	var base: Vector3 = player.global_position if player != null else Vector3.ZERO
 	var angle := rng.randf() * TAU
 	var radius := rng.randf_range(20.0, spawn_radius)
 	var pos := base + Vector3(cos(angle) * radius, 0, sin(angle) * radius)
@@ -68,7 +68,7 @@ func _process(delta: float) -> void:
 
 func _recycle(npc, index: int) -> void:
 	var rng := Util.rng(population_seed + index * 31 + int(Time.get_ticks_msec() / 30000))
-	var base := player.global_position
+	var base: Vector3 = player.global_position
 	var angle := rng.randf() * TAU
 	var radius := rng.randf_range(60.0, spawn_radius * 0.9)
 	var pos := base + Vector3(cos(angle) * radius, 0, sin(angle) * radius)
