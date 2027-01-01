@@ -19,6 +19,9 @@ func _report(gw, tag: String) -> void:
 
 func _ready() -> void:
 	await get_tree().process_frame
+	var controls = load("res://src/core/controls.gd")
+	if controls != null:
+		controls.setup()
 	GameState.new_game()
 	GameState.char_data["name"] = "Smoke"
 	var script = load("res://src/game/game_world.gd")
@@ -102,6 +105,13 @@ func _ready() -> void:
 	_report(gw, "after-elevator")
 
 	# --- interactables ----------------------------------------------------
+	gw.fast_travel(Vector3(0, 1.5, 0), "Central Plaza")
+	var waited := 0.0
+	while not gw.world.load_queue.is_empty() and waited < 25.0:
+		await get_tree().create_timer(0.5).timeout
+		waited += 0.5
+	await get_tree().create_timer(1.0).timeout
+	_report(gw, "city")
 	var handled := 0
 	for node in get_tree().get_nodes_in_group("interactable"):
 		if handled >= 8:
@@ -113,8 +123,10 @@ func _ready() -> void:
 		await get_tree().create_timer(0.35).timeout
 		gw._close_panel()
 		handled += 1
-	if handled < 3:
+	if handled < 5:
 		failures.append("too few interactables (" + str(handled) + ")")
+	if gw.world.pois.size() < 20:
+		failures.append("too few POIs (" + str(gw.world.pois.size()) + ")")
 
 	# --- save round trip --------------------------------------------------
 	gw.save_game()
