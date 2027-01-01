@@ -68,6 +68,28 @@ func setup(game_node: Node) -> void:
 	minimap.size = Vector2(190, 190)
 	root.add_child(minimap)
 
+	# --- quick action buttons (top right, under the minimap) -------------
+	var map_btn := UIKit.small_button("MAP", 18)
+	map_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	map_btn.position = Vector2(-206, 214)
+	map_btn.custom_minimum_size = Vector2(92, 46)
+	map_btn.size = Vector2(92, 46)
+	map_btn.pressed.connect(func():
+		if game != null and is_instance_valid(game):
+			game.toggle_map()
+	)
+	root.add_child(map_btn)
+	var menu_btn := UIKit.small_button("MENU", 18, UIKit.PINK)
+	menu_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	menu_btn.position = Vector2(-104, 214)
+	menu_btn.custom_minimum_size = Vector2(92, 46)
+	menu_btn.size = Vector2(92, 46)
+	menu_btn.pressed.connect(func():
+		if Hub.boot != null:
+			Hub.boot.toggle_pause()
+	)
+	root.add_child(menu_btn)
+
 	# --- prompt (bottom centre) ------------------------------------------
 	prompt_label = UIKit.label("", 22, UIKit.CYAN)
 	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

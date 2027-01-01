@@ -116,6 +116,12 @@ func _process(delta: float) -> void:
 	_handle_actions()
 
 
+func rebuild_character() -> void:
+	if char_nodes.has("root") and is_instance_valid(char_nodes["root"]):
+		char_nodes["root"].queue_free()
+	char_nodes = CharacterMesh.build(self, GameState.char_data)
+
+
 func _handle_actions() -> void:
 	var game = Hub.game
 	if game == null or not is_instance_valid(game):

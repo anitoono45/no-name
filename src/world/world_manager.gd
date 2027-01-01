@@ -11,6 +11,7 @@ const Landmarks = preload("res://src/world/landmarks.gd")
 const Interiors = preload("res://src/world/interiors.gd")
 const Interactable = preload("res://src/world/interactable.gd")
 const MansionSystem = preload("res://src/systems/mansion_system.gd")
+const Door = preload("res://src/world/door.gd")
 
 var chunks := {}
 var load_queue: Array = []
@@ -172,6 +173,12 @@ func _build_chunk(cx: int, cz: int, key: String) -> void:
 	add_child(node)
 	var meta: Dictionary = ChunkGen.generate(node, cx, cz)
 	chunks[key] = {"node": node, "meta": meta}
+	for d in meta["doors"]:
+		var dr = Door.new()
+		dr.position = d["pos"]
+		dr.rotation_degrees.y = float(d["rot_y"])
+		node.add_child(dr)
+		dr.build(float(d["width"]), float(d["height"]), d.get("locked", false))
 	loaded_count += 1
 	for pad in meta["pads"]:
 		pads.append(pad)

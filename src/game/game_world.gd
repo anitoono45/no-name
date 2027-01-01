@@ -171,8 +171,11 @@ func handle_interaction(node) -> void:
 	var kind := str(node.kind)
 	var data: Dictionary = node.data
 	match kind:
-		"interior":
-			enter_interior(str(data.get("interior", "apartment")), str(data.get("label", node.prompt)))
+		"interior", "enter":
+			var ikind := str(data.get("interior", "apartment"))
+			if ikind == "":
+				ikind = "apartment"
+			enter_interior(ikind, str(node.prompt))
 		"mansion_door":
 			var mid := str(data.get("id", ""))
 			if GameState.owns_property(mid):

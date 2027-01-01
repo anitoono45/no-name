@@ -82,7 +82,7 @@ func _detect() -> void:
 	if p != null and is_instance_valid(p):
 		if p.global_position.distance_to(world_pos) < trigger_radius:
 			should_open = true
-	if not should_open:
+	if not should_open and p != null and is_instance_valid(p) and p.global_position.distance_to(world_pos) < 70.0:
 		for npc in get_tree().get_nodes_in_group("npc"):
 			if is_instance_valid(npc) and npc.global_position.distance_to(world_pos) < trigger_radius * 0.8:
 				should_open = true

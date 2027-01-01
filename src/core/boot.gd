@@ -171,7 +171,25 @@ func toggle_pause() -> void:
 	if pause_overlay != null and is_instance_valid(pause_overlay):
 		close_pause()
 		return
-	pause_overlay = MenuPanels.pause_menu(close_pause, save_game_cb, quit_to_title)
+	var char_cb := Callable()
+	var map_cb := Callable()
+	if game != null and is_instance_valid(game):
+		char_cb = func():
+			close_pause()
+			if overlay == null:
+				return
+			var holder := Control.new()
+			overlay.add_child(holder)
+			holder.add_child(MenuPanels.character_editor(func():
+				holder.queue_free()
+				if game != null and is_instance_valid(game) and game.player != null:
+					game.player.rebuild_character()
+			))
+		map_cb = func():
+			close_pause()
+			if game != null and is_instance_valid(game):
+				game.toggle_map()
+	pause_overlay = MenuPanels.pause_menu(close_pause, save_game_cb, quit_to_title, char_cb, map_cb)
 	overlay.add_child(pause_overlay)
 	get_tree().paused = true
 	Hub.paused = true

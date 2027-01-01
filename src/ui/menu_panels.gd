@@ -284,7 +284,8 @@ static func world_map(on_close: Callable, on_travel: Callable, player_pos := Vec
 # ---------------------------------------------------------------------------
 # Pause
 # ---------------------------------------------------------------------------
-static func pause_menu(on_resume: Callable, on_save: Callable, on_quit: Callable) -> Control:
+static func pause_menu(on_resume: Callable, on_save: Callable, on_quit: Callable,
+		on_character := Callable(), on_map := Callable()) -> Control:
 	var body := UIKit.column(10)
 	body.add_child(UIKit.label("Purple Galaxy is paused.", 19, UIKit.DIM))
 	var resume := UIKit.button("RESUME", 24, UIKit.CYAN)
@@ -296,6 +297,14 @@ static func pause_menu(on_resume: Callable, on_save: Callable, on_quit: Callable
 		on_resume.call()
 	)
 	body.add_child(save)
+	if on_character.is_valid():
+		var char_btn := UIKit.button("CHARACTER", 22, UIKit.CYAN)
+		char_btn.pressed.connect(on_character)
+		body.add_child(char_btn)
+	if on_map.is_valid():
+		var map_btn := UIKit.button("WORLD MAP", 22, UIKit.CYAN)
+		map_btn.pressed.connect(on_map)
+		body.add_child(map_btn)
 	var settings := UIKit.button("SETTINGS", 22)
 	var holder := Control.new()
 	body.add_child(settings)
