@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 env:
   GODOT_VERSION: "4.4.1"
@@ -49,7 +50,6 @@ jobs:
         run: |
           GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           "$GODOT" --version
-          ls ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable | head -20
 
       - uses: actions/setup-python@v5
         with:
@@ -63,10 +63,12 @@ jobs:
           set -e
           shopt -s globstar
           fail=0
+          : > ci_log.txt
           for f in src/**/*.gd; do
             if ! gdparse "$f" > /dev/null 2>/tmp/err.txt; then
               echo "::error file=$f::GDScript parse error"
-              cat /tmp/err.txt
+              echo "PARSE ERROR in $f" >> ci_log.txt
+              cat /tmp/err.txt >> ci_log.txt
               fail=1
             fi
           done
@@ -75,16 +77,37 @@ jobs:
       - name: Import project resources
         run: |
           GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-          timeout 300 "$GODOT" --headless --path . --import 2>&1 | tail -80 || true
+          timeout 400 "$GODOT" --headless --path . --import > /tmp/import.log 2>&1 || true
+          tail -60 /tmp/import.log
+          cat /tmp/import.log >> ci_log.txt
 
-      - name: Editor smoke test (catches load/runtime errors)
+      - name: Headless smoke test
         run: |
           GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-          timeout 200 "$GODOT" --headless --path . --quit-after 600 2>&1 | tee /tmp/smoke.log
-          if grep -qiE "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/smoke.log; then
+          timeout 240 "$GODOT" --headless --path . --quit-after 900 > /tmp/smoke.log 2>&1 || true
+          cat /tmp/smoke.log
+          cat /tmp/smoke.log >> ci_log.txt
+          if grep -qiE "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid set index|Condition .* is true" /tmp/smoke.log; then
             echo "::error::Runtime script errors detected"
             exit 1
           fi
+
+      - name: Report failure as issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TITLE="CI failure: ${{ github.job }} run ${{ github.run_number }}"
+          BODY=/tmp/issue_body.md
+          {
+            echo "Commit: ${{ github.sha }}"
+            echo ""
+            echo '```'
+            tail -c 45000 ci_log.txt 2>/dev/null || echo "(no captured log)"
+            echo '```'
+          } > $BODY
+          gh issue create --title "$TITLE" --body-file $BODY --repo "${{ github.repository }}" || true
 
   apk:
     name: Export APK
@@ -123,7 +146,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
+      - name: Configure Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
@@ -143,32 +166,49 @@ jobs:
       - name: Import project resources
         run: |
           GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-          import_ok=0
+          : > ci_log.txt
+          ok=0
           for i in 1 2 3; do
-            if timeout 400 "$GODOT" --headless --path . --import > /tmp/import.log 2>&1; then
-              import_ok=1
-              break
-            fi
-            echo "import attempt $i failed, retrying..."
+            if timeout 420 "$GODOT" --headless --path . --import > /tmp/import.log 2>&1; then ok=1; break; fi
+            echo "import attempt $i failed"
           done
-          tail -40 /tmp/import.log
-          if [ "$import_ok" != "1" ]; then
-            echo "::error::Godot import failed"
-            exit 1
-          fi
+          tail -40 /tmp/import.log || true
+          cat /tmp/import.log >> ci_log.txt || true
+          if [ "$ok" != "1" ]; then echo "::error::Godot import failed"; exit 1; fi
 
       - name: Export Android APK
         run: |
-          set -o pipefail
           GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           mkdir -p build
-          "$GODOT" --headless --path . --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk" 2>&1 | tail -60
+          "$GODOT" --headless --path . --export-debug "Android" "build/${EXPORT_NAME}.apk" > /tmp/export.log 2>&1 || EXPORT_FAILED=1
+          tail -60 /tmp/export.log || true
+          cat /tmp/export.log >> ci_log.txt || true
+          if [ -n "$EXPORT_FAILED" ] || [ ! -f "build/${EXPORT_NAME}.apk" ]; then
+            echo "::error::APK export failed"
+            exit 1
+          fi
           ls -la build
-          test -f "build/${EXPORT_NAME}.apk"
+
+      - name: Report failure as issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TITLE="CI failure: apk run ${{ github.run_number }}"
+          BODY=/tmp/issue_body.md
+          {
+            echo "Commit: ${{ github.sha }}"
+            echo ""
+            echo '```'
+            tail -c 45000 ci_log.txt 2>/dev/null || echo "(no captured log)"
+            echo '```'
+          } > $BODY
+          gh issue create --title "$TITLE" --body-file $BODY --repo "${{ github.repository }}" || true
 
       - name: Rename APK
         run: |
-          mv "build/${EXPORT_NAME}.apk" "build/PurpleGalaxy-${GITHUB_RUN_NUMBER}.apk"
+          mv "build/${EXPORT_NAME}.apk" "build/PurpleGalaxy.apk"
           ls -la build
 
       - name: Upload APK artifact
@@ -184,13 +224,13 @@ jobs:
         run: |
           set -e
           TAG="v1.0.0"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" build/*.apk --clobber
-          else
-            gh release create "$TAG" build/*.apk \
-              --title "Purple Galaxy v1.0.0" \
-              --notes "Automated Android APK build from $(git rev-parse --short HEAD).
+          NOTES="Purple Galaxy - anime futuristic open world (Godot 4.4).
 
-          Install the APK on an Android device (arm64), then launch **Purple Galaxy**."
+          Automated Android build from commit $(git rev-parse --short HEAD).
+
+          Install the APK on an Android device (arm64-v8a), then launch Purple Galaxy."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" build/PurpleGalaxy.apk --clobber
+          else
+            gh release create "$TAG" build/PurpleGalaxy.apk --title "Purple Galaxy v1.0.0" --notes "$NOTES"
           fi
-          gh release view "$TAG" --json url,assets -q '.url'

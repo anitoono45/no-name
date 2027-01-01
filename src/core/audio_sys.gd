@@ -4,6 +4,7 @@ extends Node
 ## runtime with an additive/subtractive mini synth.
 
 const MIX_RATE := 16000
+const MUSIC_RATE := 11025
 
 var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
@@ -74,7 +75,7 @@ func _linear_to_db(v: float) -> float:
 # ---------------------------------------------------------------------------
 # Stream helpers
 # ---------------------------------------------------------------------------
-func _wav(samples: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
+func _wav(samples: PackedFloat32Array, loop: bool, rate := MIX_RATE) -> AudioStreamWAV:
 	var frames := samples.size()
 	var bytes := PackedByteArray()
 	bytes.resize(frames * 2)
@@ -82,7 +83,7 @@ func _wav(samples: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
 		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32000.0))
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = MIX_RATE
+	wav.mix_rate = rate
 	wav.stereo = false
 	wav.data = bytes
 	if loop:
@@ -136,7 +137,7 @@ func _gen_music(kind: String) -> AudioStreamWAV:
 	var beats_per_bar := 4
 	var total_beats := bars * beats_per_bar
 	var seconds := beat * float(total_beats)
-	var frames := int(seconds * MIX_RATE)
+	var frames := int(seconds * MUSIC_RATE)
 	var out := PackedFloat32Array()
 	out.resize(frames)
 
@@ -168,7 +169,7 @@ func _gen_music(kind: String) -> AudioStreamWAV:
 	var lp_state := 0.0
 	var hat_lp := 0.0
 	for i in range(frames):
-		var t := float(i) / float(MIX_RATE)
+		var t := float(i) / float(MUSIC_RATE)
 		var beat_pos := t / beat
 		var bar := int(beat_pos / float(beats_per_bar)) % bars
 		var chord: Array = chords[bar]
@@ -227,14 +228,14 @@ func _gen_music(kind: String) -> AudioStreamWAV:
 		# Gentle low-pass and fade edges of the loop for a seamless join.
 		lp_state = lerpf(lp_state, value, 0.55)
 		var fade := 1.0
-		var edge := int(0.02 * MIX_RATE)
+		var edge := int(0.02 * MUSIC_RATE)
 		if i < edge:
 			fade = float(i) / float(edge)
 		elif i > frames - edge:
 			fade = float(frames - i) / float(edge)
 		out[i] = lp_state * fade * 0.92
 
-	return _wav(out, true)
+	return _wav(out, true, MUSIC_RATE)
 
 
 func _note_freq(note: int) -> float:
