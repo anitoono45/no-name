@@ -7,13 +7,13 @@ const MatLib = preload("res://src/core/mat_lib.gd")
 const Util = preload("res://src/core/util.gd")
 const WorldData = preload("res://src/core/world_data.gd")
 
-const LANE_HEIGHTS := [42.0, 68.0, 96.0, 132.0, 170.0]
+const LANE_HEIGHTS := [5.5, 14.0, 42.0, 68.0, 96.0, 132.0, 170.0]
 const LANE_SPACING := 256.0
 
 var vehicles: Array = []
 var lanes: Array = []
 var player: Node3D
-var max_vehicles := 26
+var max_vehicles := 34
 var spawn_radius := 420.0
 var recycle_timer := 0.0
 var mesh_body: ArrayMesh

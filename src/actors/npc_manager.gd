@@ -12,7 +12,7 @@ const OUTDOOR_ROLES := ["office", "engineer", "scientist", "doctor", "shopkeeper
 var npcs: Array = []
 var player: Node3D
 var spawn_radius := 190.0
-var max_npcs := 16
+var max_npcs := 22
 var interior_root: Node3D = null
 var interior_npcs: Array = []
 var schedule_timer := 0.0

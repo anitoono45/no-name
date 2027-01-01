@@ -40,7 +40,7 @@ var settings := {
 	"sensitivity": 1.0,
 	"show_fps": false,
 	"shadow": true,
-	"view_distance": 780.0,
+	"view_distance": 540.0,
 	"left_handed": false,
 	"weather": true,
 }
