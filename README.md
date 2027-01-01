@@ -49,22 +49,34 @@ material into a handful of meshes per chunk (batched draw calls), and unloads an
   that follow the time of day.
 * **Map & navigation** — interactive world map (drag/zoom, districts, POIs, fast travel) and a
   rotating minimap with roads, POIs, traffic pads and the player arrow.
+* **Mobile controls** — dynamic thumb stick, drag-to-look, and a labelled action cluster
+  (ACT / JUMP / RUN / CAR / BOOST / ▲ ▼ / VIEW) plus MAP and MENU in the corner, with an in-game
+  **CONTROLS** reference screen and a settings toggle.
 * **Audio** — fully procedural: per-district synth OST, ambience beds, footsteps, doors, lifts,
   vehicle engines, UI blips, thunder.
 
 ## Controls
 
-| Action | Keyboard / Mouse | Touch |
+The same list is available in game: **CONTROLS** on the title screen and in the pause menu.
+
+| Action | Touch (on-screen) | Keyboard / Mouse |
 | --- | --- | --- |
-| Move | `W A S D` | left stick |
-| Look | mouse / `Q` `E` | right side drag |
-| Jump | `Space` | `J` |
-| Sprint | `Shift` | `S` |
-| Interact | `E` | `E` pad |
-| Vehicle | `F` | `V` pad |
-| Boost / ascend / descend | `Shift` / `Space` / `Ctrl` | `↑` / `↓` pads |
-| World map | `M` | `MAP` button |
-| Pause menu | `Esc` | `MENU` button |
+| Move | **left thumb stick** (appears wherever your thumb lands) | `W A S D` |
+| Look around | **drag anywhere on the right half** | mouse / `Q` `E` |
+| Interact / enter building | **ACT** | `E` |
+| Jump / swim up | **JUMP** | `Space` |
+| Sprint | **RUN** (hold) | `Shift` |
+| Enter / exit vehicle | **CAR** | `F` |
+| Throttle / steer (flying) | **left thumb stick** | `W A S D` |
+| Boost | **BOOST** (hold, flying) | `Shift` |
+| Ascend / descend | **▲ / ▼** (flying) | `Space` / `Ctrl` |
+| Cockpit / chase camera | **VIEW** (flying) | `C` |
+| World map | **MAP** (top right) | `M` |
+| Pause menu | **MENU** (top right) | `Esc` |
+
+Touch controls can be hidden in **SETTINGS → Touch controls** and the whole cluster mirrors for
+left-handed play (**SETTINGS → Left handed touch**). Buttons are sized as large round touch targets
+and the stick is dynamic, so you never have to look down while playing.
 
 ## Project layout
 

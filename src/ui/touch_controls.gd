@@ -9,7 +9,7 @@ const TouchState = preload("res://src/ui/touch_state.gd")
 # Stick
 var stick_rest := Vector2.ZERO       # where the idle stick is drawn
 var stick_center := Vector2.ZERO     # where the active stick lives
-var stick_radius := 92.0
+var stick_radius := 118.0
 var stick_knob := Vector2.ZERO
 var move_index := -1
 var move_origin := Vector2.ZERO
@@ -45,32 +45,32 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	act_btn = _make_button("ACT", UIKit.CYAN, 108)
+	act_btn = _make_button("ACT", UIKit.CYAN, 136)
 	act_btn.pressed.connect(func(): TouchState.interact = true)
 
-	jump_btn = _make_button("JUMP", Color(0.55, 0.95, 0.65), 100)
+	jump_btn = _make_button("JUMP", Color(0.55, 0.95, 0.65), 120)
 	jump_btn.button_down.connect(func(): TouchState.jump = true)
 
-	run_btn = _make_button("RUN", UIKit.GOLD, 92)
+	run_btn = _make_button("RUN", UIKit.GOLD, 106)
 	run_btn.button_down.connect(func(): TouchState.sprint = true)
 	run_btn.button_up.connect(func(): TouchState.sprint = false)
 
-	vehicle_btn = _make_button("CAR", UIKit.PINK, 100)
+	vehicle_btn = _make_button("CAR", UIKit.PINK, 132)
 	vehicle_btn.pressed.connect(func(): TouchState.toggle_vehicle = true)
 
-	boost_btn = _make_button("BOOST", UIKit.GOLD, 88)
+	boost_btn = _make_button("BOOST", UIKit.GOLD, 106)
 	boost_btn.button_down.connect(func(): TouchState.boost = true)
 	boost_btn.button_up.connect(func(): TouchState.boost = false)
 
-	up_btn = _make_button("▲", UIKit.CYAN, 78)
+	up_btn = _make_button("▲", UIKit.CYAN, 96)
 	up_btn.button_down.connect(func(): TouchState.ascend = 1.0)
 	up_btn.button_up.connect(func(): TouchState.ascend = 0.0)
 
-	down_btn = _make_button("▼", UIKit.CYAN, 78)
+	down_btn = _make_button("▼", UIKit.CYAN, 96)
 	down_btn.button_down.connect(func(): TouchState.ascend = -1.0)
 	down_btn.button_up.connect(func(): TouchState.ascend = 0.0)
 
-	view_btn = _make_button("VIEW", UIKit.ACCENT, 84)
+	view_btn = _make_button("VIEW", UIKit.ACCENT, 96)
 	view_btn.pressed.connect(func():
 		if Hub.vehicle != null and is_instance_valid(Hub.vehicle):
 			Hub.vehicle.toggle_cam()
@@ -104,21 +104,23 @@ func _layout() -> void:
 	_layout_size = size
 	var w := size.x
 	var h := size.y
-	var margin := 34.0
-	stick_rest = Vector2(178.0 if not left_handed else w - 178.0, h - 168.0)
+	stick_rest = Vector2(202.0 if not left_handed else w - 202.0, h - 196.0)
 	if move_index == -1:
 		stick_center = stick_rest
 		stick_knob = Vector2.ZERO
-	var side := -1.0 if not left_handed else 1.0   # -1 = cluster on the right
-	var base := Vector2(w - margin, h - margin) if not left_handed else Vector2(margin, h - margin)
-	_place(act_btn, base + Vector2(116.0 * side, -116.0))
-	_place(jump_btn, base + Vector2(36.0 * side, -212.0))
-	_place(run_btn, base + Vector2(-52.0 * side, -70.0))
-	_place(vehicle_btn, base + Vector2(36.0 * side, -56.0))
-	_place(boost_btn, base + Vector2(120.0 * side, -206.0))
-	_place(up_btn, base + Vector2(212.0 * side, -120.0))
-	_place(down_btn, base + Vector2(212.0 * side, -36.0))
-	_place(view_btn, base + Vector2(-40.0 * side, -160.0))
+	var mirror := false if not left_handed else true
+	_place(act_btn, _slot(w, h, 90.0, 238.0, mirror))
+	_place(jump_btn, _slot(w, h, 238.0, 90.0, mirror))
+	_place(vehicle_btn, _slot(w, h, 90.0, 90.0, mirror))
+	_place(run_btn, _slot(w, h, 238.0, 224.0, mirror))
+	_place(boost_btn, _slot(w, h, 360.0, 90.0, mirror))
+	_place(view_btn, _slot(w, h, 360.0, 210.0, mirror))
+	_place(up_btn, _slot(w, h, 118.0, 360.0, mirror))
+	_place(down_btn, _slot(w, h, 236.0, 340.0, mirror))
+
+
+func _slot(w: float, h: float, dx: float, dy: float, mirror: bool) -> Vector2:
+	return Vector2(w - dx, h - dy) if not mirror else Vector2(dx, h - dy)
 
 
 func _place(b: Button, center: Vector2) -> void:
@@ -154,20 +156,20 @@ func _draw() -> void:
 	draw_circle(stick_center, stick_radius, ring, false, 3.0)
 	draw_circle(stick_center, stick_radius * 0.62, Color(0.5, 0.4, 0.9, 0.22), false, 2.0)
 	var knob := stick_center + stick_knob.limit_length(stick_radius * 0.78)
-	draw_circle(knob, 38.0, Color(0.32, 0.72, 1.0, 0.55 if held else 0.42))
-	draw_circle(knob, 38.0, Color(0.72, 0.95, 1.0, 0.9), false, 2.5)
-	draw_circle(knob, 13.0, Color(0.92, 0.98, 1.0, 0.92))
+	draw_circle(knob, 50.0, Color(0.32, 0.72, 1.0, 0.55 if held else 0.42))
+	draw_circle(knob, 50.0, Color(0.72, 0.95, 1.0, 0.9), false, 3.0)
+	draw_circle(knob, 16.0, Color(0.92, 0.98, 1.0, 0.92))
 	if font != null:
 		draw_string(font, stick_center + Vector2(-26, stick_radius + 30.0), "MOVE",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.75, 0.85, 1.0, 0.75))
 	# --- look hint --------------------------------------------------------
 	if look_hint > 0.01:
 		var w := size.x
-		var cx := w * 0.72 if not left_handed else w * 0.28
+		var cx := w * 0.52 if not left_handed else w * 0.48
 		var cy := size.y * 0.42
 		var col := Color(0.75, 0.9, 1.0, 0.55 * look_hint)
-		draw_circle(Vector2(cx, cy), 54.0, Color(0.1, 0.07, 0.2, 0.25 * look_hint))
-		draw_circle(Vector2(cx, cy), 54.0, col, false, 2.0)
+		draw_circle(Vector2(cx, cy), 62.0, Color(0.1, 0.07, 0.2, 0.25 * look_hint))
+		draw_circle(Vector2(cx, cy), 62.0, col, false, 2.5)
 		draw_line(Vector2(cx - 26, cy), Vector2(cx + 26, cy), col, 3.0)
 		draw_line(Vector2(cx, cy - 26), Vector2(cx, cy + 26), col, 3.0)
 		if font != null:
