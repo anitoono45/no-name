@@ -8,9 +8,9 @@ const MenuPanels = preload("res://src/ui/menu_panels.gd")
 const WorldData = preload("res://src/core/world_data.gd")
 const Util = preload("res://src/core/util.gd")
 
-var game: Node
-var world: Node3D
-var player: Node3D
+var game = null
+var world = null
+var player = null
 var minimap
 var touch
 var root: Control

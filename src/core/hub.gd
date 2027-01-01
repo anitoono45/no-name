@@ -2,12 +2,12 @@ extends Node
 ## hub.gd - service locator so decoupled systems can find each other.
 ## (autoload singleton)
 
-var boot: Node = null
-var game: Node = null
-var world: Node3D = null
-var player: Node3D = null
-var hud: CanvasLayer = null
-var vehicle: Node3D = null
+var boot = null
+var game = null
+var world = null
+var player = null
+var hud = null
+var vehicle = null
 var time_hour := 8.0
 var in_interior := false
 var current_interior := ""

@@ -23,7 +23,7 @@ var env: Environment
 var sun: DirectionalLight3D
 var fill: DirectionalLight3D
 var horizon_root: Node3D
-var player: Node3D
+var player = null
 var zone := "ground"
 var orbital_node: Node3D = null
 var underwater_node: Node3D = null

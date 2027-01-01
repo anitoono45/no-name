@@ -7,7 +7,7 @@ const Util = preload("res://src/core/util.gd")
 
 const SECONDS_PER_DAY := 1500.0
 
-var world: Node3D
+var world = null
 var hour := 8.0
 var time_scale := 1.0
 var weather := "clear"

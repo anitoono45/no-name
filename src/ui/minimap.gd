@@ -4,8 +4,8 @@ extends Control
 const UIKit = preload("res://src/ui/ui_kit.gd")
 const WorldData = preload("res://src/core/world_data.gd")
 
-var player: Node3D
-var world: Node3D
+var player = null
+var world = null
 var yaw := 0.0
 var map_range := 260.0
 var blink := 0.0

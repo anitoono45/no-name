@@ -15,8 +15,8 @@ var overlay: CanvasLayer
 var fade: ColorRect
 var toasts: VBoxContainer
 var fps_label: Label
-var current_screen: Node = null
-var game: Node = null
+var current_screen = null
+var game = null
 var pause_overlay: Control = null
 var busy := false
 

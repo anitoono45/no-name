@@ -332,7 +332,7 @@ func _on_continue() -> void:
 
 func _on_character() -> void:
 	_close_panels()
-	_open_panel(MenuPanels.character_editor(null, _close_panels))
+	_open_panel(MenuPanels.character_editor(_close_panels))
 
 
 func _on_map() -> void:
@@ -364,7 +364,8 @@ func _travel_to(pos: Vector3, label: String) -> void:
 
 func _begin_game(load_existing: bool) -> void:
 	AudioSys.play_sfx("unlock")
-	Boot.start_game(load_existing)
+	if Hub.boot != null:
+		Hub.boot.start_game(load_existing)
 
 
 func _process(delta: float) -> void:

@@ -52,7 +52,7 @@ static func tower(batch, base: Vector3, footprint: Vector2, height: float, mat_k
 	var top_y := base.y + height
 	if rng.randf() < 0.45:
 		facade.add_pyramid(base + Vector3(0, height, 0), Vector2(cw, cd), rng.randf_range(8.0, 26.0))
-	var neon_ring := batch.geo("neon_white", MatLib.m("neon_white"), false)
+	var neon_ring = batch.geo("neon_white", MatLib.m("neon_white"), false)
 	neon_ring.add_ring(base + Vector3(0, height + 0.35, 0), maxf(cw, cd) * 0.3, maxf(cw, cd) * 0.36, 18)
 	metal.add_box(Util.xf(base + Vector3(0, height + 0.1, 0), yaw), Vector3(cw * 1.02, 0.3, cd * 1.02))
 	Props.antenna(batch, base + Vector3(cw * 0.25, height, cd * 0.25), rng.randf_range(6.0, 18.0))

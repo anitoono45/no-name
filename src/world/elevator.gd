@@ -113,7 +113,6 @@ func build(floor_heights: Array, size_v := Vector3(3.2, 3.0, 3.2), base_yaw := 0
 	call_area.monitoring = false
 	add_child(call_area)
 
-	_place_cabin(0.0)
 	add_to_group("elevator")
 
 

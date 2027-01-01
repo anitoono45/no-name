@@ -154,8 +154,8 @@ func _pick_next() -> void:
 	target = position + Vector3(cos(angle) * radius, 0, sin(angle) * radius)
 	# snap the destination to the walkable sidewalk grid
 	var step := 256.0
-	var nearest_x := round(target.x / step) * step
-	var nearest_z := round(target.z / step) * step
+	var nearest_x: float = round(target.x / step) * step
+	var nearest_z: float = round(target.z / step) * step
 	if absf(target.x - nearest_x) < absf(target.z - nearest_z):
 		target.x = nearest_x + (14.0 if randf() < 0.5 else -14.0)
 	else:

@@ -15,13 +15,13 @@ const InteractionUI = preload("res://src/ui/interaction_ui.gd")
 const WorldData = preload("res://src/core/world_data.gd")
 const Util = preload("res://src/core/util.gd")
 
-var world: Node3D
-var player: Node3D
-var hud: CanvasLayer
-var env_sys: Node
-var traffic: Node3D
-var npcs: Node3D
-var vehicle: Node3D
+var world = null
+var player = null
+var hud = null
+var env_sys = null
+var traffic = null
+var npcs = null
+var vehicle = null
 var interior_root: Node3D = null
 var return_position := Vector3.ZERO
 var current_district := ""
@@ -99,6 +99,16 @@ func _place_player() -> void:
 		var district: Dictionary = WorldData.district_at(pos)
 		hud.show_banner(str(district["name"]), str(district["subtitle"]))
 	GameState.mark_visited(current_district)
+
+
+func _fade_out(duration: float) -> void:
+	if Hub.boot != null:
+		await Hub.boot._fade_out(duration)
+
+
+func _fade_in(duration: float) -> void:
+	if Hub.boot != null:
+		await Hub.boot._fade_in(duration)
 
 
 func get_world() -> Node3D:
@@ -184,7 +194,7 @@ func handle_interaction(node) -> void:
 		"info_shop":
 			open_panel(InteractionUI.info_panel("INFORMATION", str(data.get("text", node.prompt)), _close_panel))
 		"info":
-			open_panel(InteractionUI.info_panel(str(node.prompt), "You are standing at " + str(node.prompt) + "."))
+			open_panel(InteractionUI.info_panel(str(node.prompt), "You are standing at " + str(node.prompt) + ".", _close_panel))
 		"elevator":
 			_open_elevator_menu()
 		"elevator_call":
@@ -203,7 +213,7 @@ func handle_interaction(node) -> void:
 		"elevator_down":
 			ride_space_elevator("ground")
 		_:
-			open_panel(InteractionUI.info_panel(str(node.prompt), "Nothing more to do here right now."))
+			open_panel(InteractionUI.info_panel(str(node.prompt), "Nothing more to do here right now.", _close_panel))
 
 
 func open_panel(panel: Control) -> void:
@@ -281,7 +291,7 @@ func enter_interior(kind: String, label: String) -> void:
 		return
 	transitioning = true
 	return_position = player.global_position + Vector3(0, 0.4, 0)
-	await Boot.instance._fade_out(0.3)
+	await _fade_out(0.3)
 	var node: Node3D = null
 	if kind.begins_with("mansion:"):
 		var mid := kind.split(":")[1]
@@ -290,7 +300,7 @@ func enter_interior(kind: String, label: String) -> void:
 		node = Interiors.build(kind)
 	if node == null:
 		transitioning = false
-		await Boot.instance._fade_in(0.3)
+		await _fade_in(0.3)
 		return
 	add_child(node)
 	interior_root = node
@@ -307,7 +317,7 @@ func enter_interior(kind: String, label: String) -> void:
 	player.reset_velocity()
 	if hud != null:
 		hud.show_banner(label, "Interior")
-	await Boot.instance._fade_in(0.45)
+	await _fade_in(0.45)
 	AudioSys.play_sfx("door", -10.0)
 	transitioning = false
 
@@ -316,7 +326,7 @@ func exit_interior() -> void:
 	if transitioning:
 		return
 	transitioning = true
-	await Boot.instance._fade_out(0.3)
+	await _fade_out(0.3)
 	if interior_root != null and is_instance_valid(interior_root):
 		interior_root.queue_free()
 	interior_root = null
@@ -332,7 +342,7 @@ func exit_interior() -> void:
 	if ground > 0.0 and return_position.y < ground:
 		player.global_position.y = ground + 1.2
 	player.reset_velocity()
-	await Boot.instance._fade_in(0.4)
+	await _fade_in(0.4)
 	AudioSys.play_sfx("door", -10.0)
 	transitioning = false
 
@@ -416,7 +426,7 @@ func fast_travel(pos: Vector3, label: String) -> void:
 	if transitioning:
 		return
 	transitioning = true
-	await Boot.instance._fade_out(0.4)
+	await _fade_out(0.4)
 	if Hub.in_interior:
 		if interior_root != null and is_instance_valid(interior_root):
 			interior_root.queue_free()
@@ -433,7 +443,7 @@ func fast_travel(pos: Vector3, label: String) -> void:
 	player.reset_velocity()
 	GameState.notify("Arrived at " + label)
 	await get_tree().process_frame
-	await Boot.instance._fade_in(0.5)
+	await _fade_in(0.5)
 	AudioSys.play_sfx("arrive", -10.0)
 	transitioning = false
 
@@ -443,7 +453,7 @@ func ride_space_elevator(destination: String) -> void:
 		return
 	transitioning = true
 	AudioSys.play_sfx("elevator", -4.0)
-	await Boot.instance._fade_out(0.9)
+	await _fade_out(0.9)
 	if destination == "orbital":
 		player.global_position = Vector3(0, WorldData.ORBITAL_HEIGHT + 2.0, 24.0)
 		player.yaw = 0.0
@@ -461,7 +471,7 @@ func ride_space_elevator(destination: String) -> void:
 	player.reset_velocity()
 	world.set_zone("ground")
 	await get_tree().process_frame
-	await Boot.instance._fade_in(0.9)
+	await _fade_in(0.9)
 	AudioSys.play_sfx("arrive", -6.0)
 	transitioning = false
 

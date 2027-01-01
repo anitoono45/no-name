@@ -7,7 +7,7 @@ const Util = preload("res://src/core/util.gd")
 
 
 static func tree(batch, pos: Vector3, scale_v := 1.0, kind := "green") -> void:
-	var trunk := batch.geo("trunk", MatLib.m("trunk"))
+	var trunk = batch.geo("trunk", MatLib.m("trunk"))
 	var h := 2.6 * scale_v
 	trunk.add_cyl(Util.xf(pos), 0.22 * scale_v, 0.15 * scale_v, h, 6, true)
 	var leaf_key := "plant"
