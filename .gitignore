@@ -1,0 +1,15 @@
+# Build artifacts
+build/
+*.apk
+*.aab
+*.pck
+*.zip
+
+# Godot cache
+.godot/
+*.translation
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

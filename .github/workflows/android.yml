@@ -1,0 +1,196 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.4.1"
+  GODOT_DIR: "${{ github.workspace }}/.godot-bin"
+  EXPORT_NAME: "purple-galaxy"
+
+jobs:
+  validate:
+    name: Validate GDScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot engine + export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot engine
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p "$GODOT_DIR"
+          cd /tmp
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -o -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -d "$GODOT_DIR"
+          chmod +x "$GODOT_DIR"/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          mkdir -p ~/.local/share/godot/export_templates
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O /tmp/templates.tpz
+          cd ~/.local/share/godot/export_templates
+          unzip -o -q /tmp/templates.tpz
+          mv templates ${GODOT_VERSION}.stable
+
+      - name: Show Godot version
+        run: |
+          GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          "$GODOT" --version
+          ls ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable | head -20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install GDScript parser
+        run: pip install gdtoolkit
+
+      - name: Syntax check every script
+        run: |
+          set -e
+          shopt -s globstar
+          fail=0
+          for f in src/**/*.gd; do
+            if ! gdparse "$f" > /dev/null 2>/tmp/err.txt; then
+              echo "::error file=$f::GDScript parse error"
+              cat /tmp/err.txt
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Import project resources
+        run: |
+          GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          timeout 300 "$GODOT" --headless --path . --import 2>&1 | tail -80 || true
+
+      - name: Editor smoke test (catches load/runtime errors)
+        run: |
+          GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          timeout 200 "$GODOT" --headless --path . --quit-after 600 2>&1 | tee /tmp/smoke.log
+          if grep -qiE "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/smoke.log; then
+            echo "::error::Runtime script errors detected"
+            exit 1
+          fi
+
+  apk:
+    name: Export APK
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot engine + export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot engine
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p "$GODOT_DIR"
+          cd /tmp
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -o -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -d "$GODOT_DIR"
+          chmod +x "$GODOT_DIR"/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          mkdir -p ~/.local/share/godot/export_templates
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O /tmp/templates.tpz
+          cd ~/.local/share/godot/export_templates
+          unzip -o -q /tmp/templates.tpz
+          mv templates ${GODOT_VERSION}.stable
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          ls "$ANDROID_SDK_ROOT" || true
+          ls "$ANDROID_SDK_ROOT/build-tools" || true
+
+      - name: Generate debug keystore
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey \
+              -keypass android -keystore ~/.android/debug.keystore \
+              -storepass android -dname "CN=Android Debug,O=Android,C=US" \
+              -validity 10000 -deststoretype pkcs12
+          fi
+
+      - name: Import project resources
+        run: |
+          GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          import_ok=0
+          for i in 1 2 3; do
+            if timeout 400 "$GODOT" --headless --path . --import > /tmp/import.log 2>&1; then
+              import_ok=1
+              break
+            fi
+            echo "import attempt $i failed, retrying..."
+          done
+          tail -40 /tmp/import.log
+          if [ "$import_ok" != "1" ]; then
+            echo "::error::Godot import failed"
+            exit 1
+          fi
+
+      - name: Export Android APK
+        run: |
+          set -o pipefail
+          GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          mkdir -p build
+          "$GODOT" --headless --path . --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk" 2>&1 | tail -60
+          ls -la build
+          test -f "build/${EXPORT_NAME}.apk"
+
+      - name: Rename APK
+        run: |
+          mv "build/${EXPORT_NAME}.apk" "build/PurpleGalaxy-${GITHUB_RUN_NUMBER}.apk"
+          ls -la build
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: purple-galaxy-apk
+          path: build/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="v1.0.0"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" build/*.apk --clobber
+          else
+            gh release create "$TAG" build/*.apk \
+              --title "Purple Galaxy v1.0.0" \
+              --notes "Automated Android APK build from $(git rev-parse --short HEAD).
+
+          Install the APK on an Android device (arm64), then launch **Purple Galaxy**."
+          fi
+          gh release view "$TAG" --json url,assets -q '.url'
