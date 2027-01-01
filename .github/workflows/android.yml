@@ -95,7 +95,7 @@ jobs:
       - name: Gameplay smoke test (world, interiors, vehicles, elevator)
         run: |
           GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-          timeout 400 "$GODOT" --headless --path . tools/smoke_test.tscn --quit-after 2400 > /tmp/game.log 2>&1 || true
+          timeout 400 "$GODOT" --headless --path . tools/smoke_test.tscn --quit-after 60000 > /tmp/game.log 2>&1 || true
           cat /tmp/game.log
           cat /tmp/game.log >> ci_log.txt
           if grep -qiE "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid set index" /tmp/game.log; then

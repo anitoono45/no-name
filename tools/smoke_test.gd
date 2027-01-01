@@ -111,3 +111,5 @@ func _ready() -> void:
 		print("SMOKE: PASS")
 	else:
 		print("SMOKE: FAIL ", failures)
+	await get_tree().process_frame
+	get_tree().quit()
