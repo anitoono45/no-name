@@ -595,7 +595,7 @@ static func _underwater(batch, root: Node3D) -> Vector3:
 	var glass = batch.geo("glass_dome", MatLib.m("glass_dome"), false)
 	var neon = batch.geo("neon_cyan", MatLib.m("neon_cyan"), false)
 	# interior floor
-	_floor_slab(batch, Vector3(0, 0, 0), Vector3(90, 90), "floor_tile")
+	_floor_slab(batch, Vector3(0, 0, 0), Vector3(90.0, 0.0, 90.0), "floor_tile")
 	dome.add_sphere(Util.xf(Vector3(0, 0, 0), 0.0, Vector3(1.0, 0.75, 1.0)), 44.0, 22, 12)
 	glass.add_sphere(Util.xf(Vector3(0, 0, 0), 0.0, Vector3(1.0, 0.75, 1.0)), 43.0, 22, 12)
 	for i in range(4):
