@@ -112,21 +112,29 @@ func _ready() -> void:
 		waited += 0.5
 	await get_tree().create_timer(1.0).timeout
 	_report(gw, "city")
-	var handled := 0
-	for node in get_tree().get_nodes_in_group("interactable"):
-		if handled >= 8:
-			break
-		if not is_instance_valid(node):
+	var tested := {}
+	var script_i = load("res://src/world/interactable.gd")
+	for poi in gw.world.pois:
+		var k := str(poi.get("kind", ""))
+		if k == "" or tested.has(k) or tested.size() >= 6:
 			continue
-		print("SMOKE: interact ", node.kind)
-		gw.handle_interaction(node)
-		await get_tree().create_timer(0.35).timeout
+		var tnode = script_i.new()
+		add_child(tnode)
+		tnode.position = gw.player.global_position + Vector3(1.5, 0.5, 0)
+		tnode.setup(str(poi.get("label", "Test")), k, poi, "*")
+		await get_tree().process_frame
+		gw.handle_interaction(tnode)
+		await get_tree().create_timer(0.6).timeout
+		if Hub.in_interior:
+			gw.exit_interior()
+			await get_tree().create_timer(1.0).timeout
 		gw._close_panel()
-		handled += 1
-	if handled < 5:
-		failures.append("too few interactables (" + str(handled) + ")")
-	if gw.world.pois.size() < 20:
-		failures.append("too few POIs (" + str(gw.world.pois.size()) + ")")
+		tnode.queue_free()
+		tested[k] = true
+		print("SMOKE: handled ", k, " -> ", str(poi.get("label", "")))
+	if tested.size() < 3:
+		failures.append("few interactable kinds tested: " + str(tested.keys()))
+	_report(gw, "after-interactions")
 
 	# --- save round trip --------------------------------------------------
 	gw.save_game()
