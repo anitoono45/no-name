@@ -1,4 +1,5 @@
 extends Node
+const TouchState = preload("res://src/ui/touch_state.gd")
 ## smoke_test.gd - headless integration test that actually plays the game:
 ## builds the world, walks, enters interiors, flies, rides the elevator, uses
 ## interactables, saves and reports PASS/FAIL. Run by CI on every push.
@@ -135,6 +136,58 @@ func _ready() -> void:
 	if tested.size() < 3:
 		failures.append("few interactable kinds tested: " + str(tested.keys()))
 	_report(gw, "after-interactions")
+
+	# --- touch controls ---------------------------------------------------
+	var tc_script = load("res://src/ui/touch_controls.gd")
+	var tc = tc_script.new()
+	add_child(tc)
+	tc.size = Vector2(1280, 720)
+	await get_tree().process_frame
+	if tc.act_btn == null or tc.jump_btn == null or tc.run_btn == null or tc.vehicle_btn == null:
+		failures.append("touch buttons missing")
+	var press := InputEventScreenTouch.new()
+	press.index = 1
+	press.position = Vector2(170, 560)
+	press.pressed = true
+	tc._input(press)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 1
+	drag.position = Vector2(240, 500)
+	drag.relative = Vector2(70, -60)
+	tc._input(drag)
+	if TouchState.move.length() < 0.2:
+		failures.append("touch stick does not move the player")
+	press.pressed = false
+	tc._input(press)
+	if TouchState.move != Vector2.ZERO:
+		failures.append("touch stick stuck after release")
+	var look_press := InputEventScreenTouch.new()
+	look_press.index = 2
+	look_press.position = Vector2(980, 300)
+	look_press.pressed = true
+	tc._input(look_press)
+	var look_drag := InputEventScreenDrag.new()
+	look_drag.index = 2
+	look_drag.position = Vector2(1030, 320)
+	look_drag.relative = Vector2(50, 20)
+	tc._input(look_drag)
+	if TouchState.look.length() < 0.5:
+		failures.append("touch look drag does not work")
+	TouchState.look = Vector2.ZERO
+	tc.act_btn.emit_signal("pressed")
+	if not TouchState.interact:
+		failures.append("ACT button does not fire interact")
+	TouchState.interact = false
+	tc.run_btn.button_down.emit()
+	if not TouchState.sprint:
+		failures.append("RUN button does not sprint")
+	tc.run_btn.button_up.emit()
+	tc.vehicle_btn.emit_signal("pressed")
+	if not TouchState.toggle_vehicle:
+		failures.append("CAR button does not toggle vehicle")
+	TouchState.toggle_vehicle = false
+	tc.queue_free()
+	print("SMOKE: touch controls verified")
 
 	# --- save round trip --------------------------------------------------
 	gw.save_game()

@@ -110,7 +110,12 @@ func setup(game_node: Node) -> void:
 
 	# --- touch controls ---------------------------------------------------
 	touch = TouchControls.new()
+	touch.visible = bool(GameState.setting("touch_controls", true))
 	root.add_child(touch)
+	GameState.setting_changed.connect(func(key: String, value):
+		if key == "touch_controls" and touch != null:
+			touch.visible = bool(value)
+	)
 
 	# --- overlay root for panels/map -------------------------------------
 	overlay_root = Control.new()

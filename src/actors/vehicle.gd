@@ -20,6 +20,8 @@ var visual_roll := 0.0
 var camera: Camera3D
 var cockpit_camera: Camera3D
 var cam_mode := 0
+var cam_orbit := 0.0
+var cam_pitch := 0.38
 var occupied := false
 var landed := true
 var throttle := 0.0
@@ -209,7 +211,8 @@ func _update_camera(delta: float) -> void:
 	cockpit_camera.current = false
 	camera.current = true
 	var target := global_position + Vector3(0, 2.0, 0)
-	var back := Vector3(sin(yaw) * 1.0, 0.42, cos(yaw) * 1.0).normalized()
+	var cam_angle: float = yaw + cam_orbit
+	var back := Vector3(sin(cam_angle) * cos(cam_pitch), sin(cam_pitch), cos(cam_angle) * cos(cam_pitch)).normalized()
 	var desired := target + back * 9.5
 	var space := get_world_3d().direct_space_state
 	if space != null:
@@ -226,9 +229,20 @@ func _process(delta: float) -> void:
 	if not occupied:
 		return
 	if Input.is_action_just_pressed("camera_toggle"):
-		cam_mode = 1 - cam_mode
+		toggle_cam()
 	if Input.is_action_just_pressed("exit_vehicle") or TouchState.consume_vehicle():
 		request_exit()
+	var look := TouchState.consume_look()
+	if look.length() > 0.01:
+		cam_orbit -= look.x * 0.005
+		cam_pitch = clampf(cam_pitch + look.y * 0.0035, 0.02, 1.15)
+	else:
+		cam_orbit = lerpf(cam_orbit, 0.0, clampf(delta * 1.4, 0.0, 1.0))
+
+
+func toggle_cam() -> void:
+	cam_mode = 1 - cam_mode
+	AudioSys.play_sfx("blip", -18.0, 1.1 if cam_mode == 1 else 0.9)
 
 
 func request_exit() -> void:

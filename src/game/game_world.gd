@@ -133,7 +133,8 @@ func _process(delta: float) -> void:
 	if tutorial_timer > 0.0:
 		tutorial_timer -= delta
 		if tutorial_timer <= 0.0:
-			GameState.notify("Press M for the world map, E to interact")
+			GameState.notify("Touch: left stick to move, drag right to look, ACT to interact")
+			GameState.notify("Press MENU (top right) for CONTROLS, MAP and SETTINGS")
 	var pos: Vector3 = player.global_position
 	# keep the player on the orbital deck
 	if pos.y > 1000.0 and pos.y < WorldData.ORBITAL_HEIGHT - 200.0:

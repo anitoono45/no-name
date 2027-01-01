@@ -279,6 +279,7 @@ func _build_ui() -> void:
 	_add_menu_button("CONTINUE", _on_continue, GameState.has_save)
 	_add_menu_button("CHARACTER", _on_character)
 	_add_menu_button("WORLD MAP", _on_map)
+	_add_menu_button("CONTROLS", _on_controls)
 	_add_menu_button("SETTINGS", _on_settings)
 	_add_menu_button("ABOUT", _on_about)
 	_add_menu_button("EXIT", _on_exit)
@@ -343,6 +344,11 @@ func _on_map() -> void:
 func _on_settings() -> void:
 	_close_panels()
 	_open_panel(MenuPanels.settings_panel(_close_panels))
+
+
+func _on_controls() -> void:
+	_close_panels()
+	_open_panel(MenuPanels.controls_panel(_close_panels))
 
 
 func _on_about() -> void:

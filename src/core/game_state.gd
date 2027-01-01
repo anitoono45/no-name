@@ -42,9 +42,11 @@ var settings := {
 	"shadow": true,
 	"view_distance": 540.0,
 	"left_handed": false,
+	"touch_controls": true,
 	"weather": true,
 }
 var pending_load := {}
+signal setting_changed(key: String, value: Variant)
 
 
 func _ready() -> void:
@@ -192,6 +194,7 @@ func set_mansion_value(prop_id: String, key: String, value) -> void:
 # ---------------------------------------------------------------------------
 func set_setting(key: String, value) -> void:
 	settings[key] = value
+	setting_changed.emit(key, value)
 	if key in ["music", "sfx"]:
 		AudioSys.apply_settings(settings)
 	if key in ["quality", "shadow", "view_distance"]:

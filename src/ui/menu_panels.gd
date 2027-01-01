@@ -79,6 +79,8 @@ static func settings_panel(on_close: Callable) -> Control:
 		func(v: bool): GameState.set_setting("weather", v)))
 	body.add_child(_toggle_row("Show FPS", bool(GameState.setting("show_fps", false)),
 		func(v: bool): GameState.set_setting("show_fps", v)))
+	body.add_child(_toggle_row("Touch controls", bool(GameState.setting("touch_controls", true)),
+		func(v: bool): GameState.set_setting("touch_controls", v)))
 	body.add_child(_toggle_row("Left handed touch", bool(GameState.setting("left_handed", false)),
 		func(v: bool): GameState.set_setting("left_handed", v)))
 	body.add_child(_toggle_row("Invert look", bool(GameState.setting("invert_y", false)),
@@ -89,7 +91,7 @@ static func settings_panel(on_close: Callable) -> Control:
 
 	body.add_child(UIKit.spacer(8))
 	body.add_child(UIKit.hline())
-	var info := UIKit.wrapped("Keyboard: WASD move, Space jump/fly up, Shift sprint/boost, E interact, F enter vehicle, C camera, M map, Esc pause. On touch screens use the on-screen stick and buttons.", 15)
+	var info := UIKit.wrapped("Touch: left stick to move, drag the right side to look, ACT/JUMP/RUN/CAR buttons, MAP and MENU in the top right corner. Keyboard: WASD, Space, Shift, E, F, C, M, Esc. Full list in the CONTROLS screen.", 15)
 	body.add_child(info)
 
 	return UIKit.overlay("SETTINGS", body, on_close)
@@ -109,6 +111,72 @@ static func about_panel(on_close: Callable) -> Control:
 	body.add_child(UIKit.wrapped("Engine: Godot 4.4 (Mobile renderer)  ·  Build: GitHub Actions Android APK", 15, UIKit.CYAN))
 	body.add_child(UIKit.wrapped("Audio: fully procedural soundtrack and effects synthesised at runtime.", 15, UIKit.CYAN))
 	return UIKit.overlay("ABOUT", body, on_close)
+
+
+# ---------------------------------------------------------------------------
+# Controls reference
+# ---------------------------------------------------------------------------
+static func _control_row(action: String, touch: String, keys: String) -> Control:
+	var r := UIKit.row(12)
+	var a := UIKit.label(action, 17, UIKit.TEXT)
+	a.custom_minimum_size = Vector2(230, 26)
+	r.add_child(a)
+	var t := UIKit.label(touch, 17, UIKit.CYAN)
+	t.custom_minimum_size = Vector2(250, 26)
+	r.add_child(t)
+	var k := UIKit.label(keys, 17, UIKit.GOLD)
+	k.custom_minimum_size = Vector2(200, 26)
+	r.add_child(k)
+	return r
+
+
+static func controls_panel(on_close: Callable) -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(700, 420)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var body := UIKit.column(8)
+	body.custom_minimum_size = Vector2(680, 0)
+	scroll.add_child(body)
+
+	body.add_child(UIKit.heading("TOUCH", 24))
+	var header := UIKit.row(12)
+	var h1 := UIKit.label("ACTION", 15, UIKit.DIM)
+	h1.custom_minimum_size = Vector2(230, 22)
+	var h2 := UIKit.label("ON SCREEN", 15, UIKit.DIM)
+	h2.custom_minimum_size = Vector2(250, 22)
+	var h3 := UIKit.label("KEYBOARD", 15, UIKit.DIM)
+	h3.custom_minimum_size = Vector2(200, 22)
+	header.add_child(h1)
+	header.add_child(h2)
+	header.add_child(h3)
+	body.add_child(header)
+	body.add_child(UIKit.hline())
+
+	body.add_child(_control_row("Move", "left thumb stick", "W A S D"))
+	body.add_child(_control_row("Look around", "drag the right side", "mouse / Q E"))
+	body.add_child(_control_row("Interact / enter", "ACT", "E"))
+	body.add_child(_control_row("Jump", "JUMP", "Space"))
+	body.add_child(_control_row("Sprint", "RUN (hold)", "Shift"))
+	body.add_child(_control_row("Enter / exit vehicle", "CAR", "F"))
+	body.add_child(_control_row("Throttle / steer", "left stick", "W A S D"))
+	body.add_child(_control_row("Boost", "BOOST (hold)", "Shift"))
+	body.add_child(_control_row("Ascend / descend", "▲ / ▼", "Space / Ctrl"))
+	body.add_child(_control_row("Cockpit / chase view", "VIEW", "C"))
+	body.add_child(_control_row("World map", "MAP (top right)", "M"))
+	body.add_child(_control_row("Pause menu", "MENU (top right)", "Esc"))
+	body.add_child(UIKit.spacer(10))
+	body.add_child(UIKit.hline())
+	body.add_child(UIKit.heading("TIPS", 22))
+	body.add_child(UIKit.wrapped("The stick appears wherever your left thumb lands, so you never have to look down. Drag anywhere on the right half of the screen to swing the camera, and tap ACT when the cyan prompt appears above an object.", 16))
+	body.add_child(UIKit.wrapped("Touch controls can be hidden in SETTINGS > Touch controls. The layout mirrors automatically for left handed play (SETTINGS > Left handed touch).", 16))
+	body.add_child(UIKit.wrapped("In a vehicle the stick becomes throttle and steering, BOOST gives a speed burst and ▲ / ▼ climb or descend. Press CAR again to land and step out.", 16))
+
+	var footer := UIKit.column(8)
+	footer.add_child(scroll)
+	var close_btn := UIKit.button("GOT IT", 24, UIKit.CYAN)
+	close_btn.pressed.connect(on_close)
+	footer.add_child(close_btn)
+	return UIKit.overlay("CONTROLS", footer, on_close)
 
 
 # ---------------------------------------------------------------------------
@@ -285,7 +353,7 @@ static func world_map(on_close: Callable, on_travel: Callable, player_pos := Vec
 # Pause
 # ---------------------------------------------------------------------------
 static func pause_menu(on_resume: Callable, on_save: Callable, on_quit: Callable,
-		on_character := Callable(), on_map := Callable()) -> Control:
+		on_character := Callable(), on_map := Callable(), on_controls := Callable()) -> Control:
 	var body := UIKit.column(10)
 	body.add_child(UIKit.label("Purple Galaxy is paused.", 19, UIKit.DIM))
 	var resume := UIKit.button("RESUME", 24, UIKit.CYAN)
@@ -305,6 +373,10 @@ static func pause_menu(on_resume: Callable, on_save: Callable, on_quit: Callable
 		var map_btn := UIKit.button("WORLD MAP", 22, UIKit.CYAN)
 		map_btn.pressed.connect(on_map)
 		body.add_child(map_btn)
+	if on_controls.is_valid():
+		var ctrl_btn := UIKit.button("CONTROLS", 22, UIKit.ACCENT)
+		ctrl_btn.pressed.connect(on_controls)
+		body.add_child(ctrl_btn)
 	var settings := UIKit.button("SETTINGS", 22)
 	var holder := Control.new()
 	body.add_child(settings)
