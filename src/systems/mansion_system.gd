@@ -23,6 +23,8 @@ static func build(world: Node3D, mdef: Dictionary) -> Node3D:
 	root.name = "Mansion_" + str(mdef["id"])
 	var pos: Vector3 = mdef["pos"]
 	var yaw: float = float(mdef.get("yaw", 0.0))
+	if pos.y < 120.0:
+		pos.y = WorldData.terrain_height(pos.x, pos.z)
 	root.position = pos
 	root.rotation_degrees.y = yaw
 	world.add_child(root)

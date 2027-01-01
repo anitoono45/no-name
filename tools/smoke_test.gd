@@ -7,6 +7,14 @@ var gw
 var failures: Array = []
 
 
+func _report(gw, tag: String) -> void:
+	var groups := get_tree().get_nodes_in_group("interactable").size()
+	print("SMOKE[", tag, "]: chunks=", gw.world.chunks.size(), " queue=", gw.world.load_queue.size(),
+		" zone=", gw.world.zone, " stream_timer=", snappedf(gw.world.stream_timer, 0.01),
+		" poi=", gw.world.pois.size(), " interactables=", groups,
+		" fps=", int(Engine.get_frames_per_second()))
+
+
 func _ready() -> void:
 	await get_tree().process_frame
 	GameState.new_game()
@@ -38,6 +46,8 @@ func _ready() -> void:
 		gw.exit_interior()
 		await get_tree().create_timer(1.2).timeout
 	print("SMOKE: player at ", gw.player.global_position)
+	await get_tree().create_timer(1.5).timeout
+	_report(gw, "after-exit")
 
 	# --- walk a little ---------------------------------------------------
 	gw.player.reset_velocity()
@@ -76,6 +86,7 @@ func _ready() -> void:
 		await get_tree().create_timer(0.6).timeout
 		if gw.player.in_vehicle:
 			failures.append("vehicle exit failed")
+		_report(gw, "after-vehicle")
 
 	# --- space elevator ---------------------------------------------------
 	gw.ride_space_elevator("orbital")
@@ -85,6 +96,8 @@ func _ready() -> void:
 		failures.append("space elevator did not reach orbit")
 	gw.ride_space_elevator("ground")
 	await get_tree().create_timer(2.4).timeout
+
+	_report(gw, "after-elevator")
 
 	# --- interactables ----------------------------------------------------
 	var handled := 0
@@ -107,6 +120,7 @@ func _ready() -> void:
 		failures.append("save failed")
 	print("SMOKE: credits=", GameState.credits, " home=", GameState.home_id, " owned=", GameState.owned_properties)
 
+	_report(gw, "final")
 	if failures.is_empty():
 		print("SMOKE: PASS")
 	else:

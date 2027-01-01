@@ -469,7 +469,8 @@ func ride_space_elevator(destination: String) -> void:
 			hud.show_banner("ASCENSION SPIRE", "Ground terminal · Central Megacity")
 		AudioSys.play_music("city")
 	player.reset_velocity()
-	world.set_zone("ground")
+	if destination != "orbital":
+		world.set_zone("ground")
 	await get_tree().process_frame
 	await _fade_in(0.9)
 	AudioSys.play_sfx("arrive", -6.0)
