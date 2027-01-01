@@ -9,7 +9,7 @@ var failures: Array = []
 
 func _report(gw, tag: String) -> void:
 	var groups := get_tree().get_nodes_in_group("interactable").size()
-	print("SMOKE[", tag, "]: chunks=", gw.world.chunks.size(), " queue=", gw.world.load_queue.size(),
+	print("SMOKE:", tag, " chunks=", gw.world.chunks.size(), " queue=", gw.world.load_queue.size(),
 		" zone=", gw.world.zone, " stream_timer=", snappedf(gw.world.stream_timer, 0.01),
 		" poi=", gw.world.pois.size(), " interactables=", groups,
 		" fps=", int(Engine.get_frames_per_second()))
