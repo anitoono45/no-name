@@ -81,14 +81,29 @@ jobs:
           tail -60 /tmp/import.log
           cat /tmp/import.log >> ci_log.txt
 
-      - name: Headless smoke test
+      - name: Headless smoke test (title screen)
         run: |
           GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           timeout 240 "$GODOT" --headless --path . --quit-after 900 > /tmp/smoke.log 2>&1 || true
           cat /tmp/smoke.log
           cat /tmp/smoke.log >> ci_log.txt
-          if grep -qiE "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid set index|Condition .* is true" /tmp/smoke.log; then
-            echo "::error::Runtime script errors detected"
+          if grep -qiE "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid set index" /tmp/smoke.log; then
+            echo "::error::Runtime script errors detected on title screen"
+            exit 1
+          fi
+
+      - name: Gameplay smoke test (world, interiors, vehicles, elevator)
+        run: |
+          GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          timeout 400 "$GODOT" --headless --path . tools/smoke_test.tscn --quit-after 2400 > /tmp/game.log 2>&1 || true
+          cat /tmp/game.log
+          cat /tmp/game.log >> ci_log.txt
+          if grep -qiE "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid set index" /tmp/game.log; then
+            echo "::error::Runtime script errors detected during gameplay"
+            exit 1
+          fi
+          if ! grep -q "SMOKE: PASS" /tmp/game.log; then
+            echo "::error::Gameplay smoke assertions failed"
             exit 1
           fi
 

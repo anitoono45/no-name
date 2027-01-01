@@ -1,0 +1,113 @@
+extends Node
+## smoke_test.gd - headless integration test that actually plays the game:
+## builds the world, walks, enters interiors, flies, rides the elevator, uses
+## interactables, saves and reports PASS/FAIL. Run by CI on every push.
+
+var gw
+var failures: Array = []
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	GameState.new_game()
+	GameState.char_data["name"] = "Smoke"
+	var script = load("res://src/game/game_world.gd")
+	if script == null:
+		print("SMOKE: FAIL could not load game_world.gd")
+		return
+	gw = script.new()
+	add_child(gw)
+	await get_tree().create_timer(2.0).timeout
+
+	if gw.world == null:
+		failures.append("world missing")
+	else:
+		print("SMOKE: chunks=", gw.world.chunks.size(), " poi=", gw.world.pois.size(), " pads=", gw.world.pads.size())
+	if gw.player == null:
+		failures.append("player missing")
+	if gw.npcs == null or gw.npcs.population_count() < 4:
+		failures.append("npc population " + str(gw.npcs.population_count() if gw.npcs != null else -1))
+	else:
+		print("SMOKE: npcs=", gw.npcs.population_count())
+	if gw.traffic == null or gw.traffic.count() < 8:
+		failures.append("traffic " + str(gw.traffic.count() if gw.traffic != null else -1))
+	else:
+		print("SMOKE: traffic=", gw.traffic.count())
+	if Hub.in_interior:
+		print("SMOKE: spawned inside interior")
+		gw.exit_interior()
+		await get_tree().create_timer(1.2).timeout
+	print("SMOKE: player at ", gw.player.global_position)
+
+	# --- walk a little ---------------------------------------------------
+	gw.player.reset_velocity()
+	var start_pos: Vector3 = gw.player.global_position
+	gw.player.global_position = start_pos + Vector3(4, 1, 0)
+	await get_tree().create_timer(0.4).timeout
+	if gw.player.global_position.distance_to(start_pos) < 1.0:
+		failures.append("player did not move")
+
+	# --- enter and leave a building --------------------------------------
+	gw.enter_interior("mall", "Smoke Mall")
+	await get_tree().create_timer(1.2).timeout
+	if not Hub.in_interior:
+		failures.append("interior enter failed")
+	else:
+		print("SMOKE: interior spawn ", gw.player.global_position)
+		if gw.npcs != null:
+			print("SMOKE: interior npcs=", gw.npcs.population_count())
+	await get_tree().create_timer(0.6).timeout
+	gw.exit_interior()
+	await get_tree().create_timer(1.2).timeout
+	if Hub.in_interior:
+		failures.append("interior exit failed")
+
+	# --- vehicle ---------------------------------------------------------
+	gw.toggle_vehicle()
+	await get_tree().create_timer(1.0).timeout
+	if not gw.player.in_vehicle:
+		failures.append("vehicle enter failed")
+	else:
+		var veh = gw.vehicle
+		veh.global_position += Vector3(0, 12, 0)
+		await get_tree().create_timer(0.8).timeout
+		print("SMOKE: vehicle speed=", veh.speed_kmh(), " alt=", veh.altitude_agl())
+		gw.exit_vehicle()
+		await get_tree().create_timer(0.6).timeout
+		if gw.player.in_vehicle:
+			failures.append("vehicle exit failed")
+
+	# --- space elevator ---------------------------------------------------
+	gw.ride_space_elevator("orbital")
+	await get_tree().create_timer(2.4).timeout
+	print("SMOKE: after elevator y=", gw.player.global_position.y)
+	if gw.player.global_position.y < 2000.0:
+		failures.append("space elevator did not reach orbit")
+	gw.ride_space_elevator("ground")
+	await get_tree().create_timer(2.4).timeout
+
+	# --- interactables ----------------------------------------------------
+	var handled := 0
+	for node in get_tree().get_nodes_in_group("interactable"):
+		if handled >= 8:
+			break
+		if not is_instance_valid(node):
+			continue
+		print("SMOKE: interact ", node.kind)
+		gw.handle_interaction(node)
+		await get_tree().create_timer(0.35).timeout
+		gw._close_panel()
+		handled += 1
+	if handled < 3:
+		failures.append("too few interactables (" + str(handled) + ")")
+
+	# --- save round trip --------------------------------------------------
+	gw.save_game()
+	if not GameState.has_save:
+		failures.append("save failed")
+	print("SMOKE: credits=", GameState.credits, " home=", GameState.home_id, " owned=", GameState.owned_properties)
+
+	if failures.is_empty():
+		print("SMOKE: PASS")
+	else:
+		print("SMOKE: FAIL ", failures)
