@@ -54,7 +54,6 @@ func _build() -> void:
 	run_btn = _make_button("RUN", UIKit.GOLD, 92)
 	run_btn.button_down.connect(func(): TouchState.sprint = true)
 	run_btn.button_up.connect(func(): TouchState.sprint = false)
-	run_btn.button_pressed.connect(func(): TouchState.sprint = false)
 
 	vehicle_btn = _make_button("CAR", UIKit.PINK, 100)
 	vehicle_btn.pressed.connect(func(): TouchState.toggle_vehicle = true)
