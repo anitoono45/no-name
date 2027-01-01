@@ -14,6 +14,24 @@ static func _neon_key(rng: RandomNumberGenerator) -> String:
 	return ["neon_cyan", "neon_purple", "neon_pink", "neon_blue"][rng.randi_range(0, 3)]
 
 
+static func _interior_name(kind: String, rng: RandomNumberGenerator) -> String:
+	match kind:
+		"office":
+			return ["Aetheris Tower", "Nexus Business Park", "Cloudline Offices"][rng.randi_range(0, 2)]
+		"commercial":
+			return ["Nova Galleria Annex", "Lumen Shopping Deck", "Prism Arcade"][rng.randi_range(0, 2)]
+		"apartment":
+			return ["Sakura Heights", "Riverside Residences", "Neon Court Apartments"][rng.randi_range(0, 2)]
+		"house":
+			return "Residence"
+		"factory":
+			return ["Mecha Works Plant", "Orbital Foundry", "Kurogane Fabrication"][rng.randi_range(0, 2)]
+		"mall":
+			return "Nova Galleria"
+		_:
+			return "Building Lobby"
+
+
 static func tower(batch, base: Vector3, footprint: Vector2, height: float, mat_key: String,
 		rng: RandomNumberGenerator, yaw := 0.0, interior_kind := "") -> void:
 	var facade = batch.geo(mat_key, MatLib.m(mat_key))
@@ -72,6 +90,13 @@ static func tower(batch, base: Vector3, footprint: Vector2, height: float, mat_k
 	metal.add_box(Util.xf(door_pos + Vector3(0, 2.6, 0), yaw), Vector3(6.0, 5.2, 0.6))
 	neon.add_box(Util.xf(door_pos + Vector3(0, 5.3, 0), yaw), Vector3(6.4, 0.24, 0.8))
 	batch.add_door(door_pos, yaw, 3.6, 3.4, "building", {"interior": interior_kind, "height": height})
+	if interior_kind != "":
+		var kind_key := interior_kind
+		if kind_key == "office" and rng.randf() < 0.35:
+			kind_key = "commercial"
+		batch.add_poi(door_pos + Vector3(0, 1.2, 0), "interior", _interior_name(kind_key, rng), {"interior": kind_key})
+		if kind_key == "commercial" and rng.randf() < 0.5:
+			batch.add_poi(door_pos + Vector3(2.6, 1.2, 0), "shop", "Shop", {})
 	batch.add_collider(base + Vector3(0, podium_h * 0.5, 0), Vector3(w * 1.22, podium_h, d * 1.22), yaw)
 
 
@@ -89,7 +114,8 @@ static func curved_tower(batch, base: Vector3, radius: float, height: float, mat
 	Props.landing_pad(batch, roof + Vector3(0, 0.3, 0), radius * 0.4, "")
 	batch.add_collider(base + Vector3(0, height * 0.5, 0), Vector3(radius * 1.8, height, radius * 1.8))
 	var front := Vector3(0, 0, radius * 0.95)
-	batch.add_door(base + front, 0.0, 3.4, 3.2, "building", {"interior": ""})
+	batch.add_door(base + front, 0.0, 3.4, 3.2, "building", {"interior": "office"})
+	batch.add_poi(base + front + Vector3(0, 1.2, 0), "interior", _interior_name("office", rng), {"interior": "office"})
 
 
 static func apartment(batch, base: Vector3, footprint: Vector2, height: float, rng: RandomNumberGenerator, yaw := 0.0) -> void:
@@ -114,6 +140,7 @@ static func apartment(batch, base: Vector3, footprint: Vector2, height: float, r
 	batch.add_collider(base + Vector3(0, height * 0.5, 0), Vector3(w, height, d), yaw)
 	var front := Util.rotation_y(yaw) * Vector3(0, 0, d * 0.5 + 0.4)
 	batch.add_door(base + front, yaw, 2.4, 2.6, "building", {"interior": "apartment"})
+	batch.add_poi(base + front + Vector3(0, 1.2, 0), "interior", _interior_name("apartment", rng), {"interior": "apartment"})
 
 
 static func house(batch, base: Vector3, footprint: Vector2, rng: RandomNumberGenerator, yaw := 0.0, luxury := false) -> void:
@@ -142,6 +169,7 @@ static func house(batch, base: Vector3, footprint: Vector2, rng: RandomNumberGen
 	batch.add_collider(base + Vector3(0, fh * float(floors) * 0.5, 0), Vector3(w, fh * float(floors), d), yaw)
 	var front := Util.rotation_y(yaw) * Vector3(0, 0, d * 0.5 + 0.3)
 	batch.add_door(base + front, yaw, 2.2, 2.6, "building", {"interior": "house"})
+	batch.add_poi(base + front + Vector3(0, 1.2, 0), "interior", "Residence", {"interior": "house"})
 
 
 static func factory(batch, base: Vector3, footprint: Vector2, rng: RandomNumberGenerator, yaw := 0.0) -> void:
@@ -163,6 +191,7 @@ static func factory(batch, base: Vector3, footprint: Vector2, rng: RandomNumberG
 	batch.add_collider(base + Vector3(0, h * 0.5, 0), Vector3(w, h, d), yaw)
 	var front := Util.rotation_y(yaw) * Vector3(0, 0, d * 0.5 + 0.4)
 	batch.add_door(base + front, yaw, 6.0, 5.0, "building", {"interior": "factory"})
+	batch.add_poi(base + front + Vector3(0, 1.4, 0), "interior", _interior_name("factory", rng), {"interior": "factory"})
 	Props.container(batch, base + Util.rotation_y(yaw) * Vector3(w * 0.7, 0, -d * 0.6), yaw + 12.0, "metal_dark")
 
 
@@ -178,6 +207,7 @@ static func warehouse(batch, base: Vector3, footprint: Vector2, rng: RandomNumbe
 		Props.container(batch, base + Util.rotation_y(yaw) * Vector3(-w * 0.35 + float(i) * 4.5, 0, d * 0.7), yaw)
 	batch.add_collider(base + Vector3(0, h * 0.5, 0), Vector3(w, h, d), yaw)
 	batch.add_door(base + Util.rotation_y(yaw) * Vector3(0, 0, d * 0.5 + 0.5), yaw, 7.0, 6.0, "garage", {})
+	batch.add_poi(base + Util.rotation_y(yaw) * Vector3(0, 1.4, d * 0.5 + 1.2), "interior", "Warehouse Bay", {"interior": "factory"})
 
 
 static func park_plot(batch, base: Vector3, size_v: Vector2, rng: RandomNumberGenerator) -> void:

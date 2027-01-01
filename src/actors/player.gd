@@ -24,6 +24,7 @@ var anim_time := 0.0
 var in_vehicle := false
 var current_vehicle: Node3D = null
 var focus: Node = null
+var _focus_tick := 0
 var prompt := ""
 var mouse_look := false
 var footstep_timer := 0.0
@@ -134,6 +135,9 @@ func _handle_actions() -> void:
 
 
 func _update_focus() -> void:
+	_focus_tick += 1
+	if _focus_tick % 4 != 0:
+		return
 	var best: Node = null
 	var best_d := 5.2
 	var list := get_tree().get_nodes_in_group("interactable")

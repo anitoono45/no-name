@@ -31,7 +31,9 @@ static func ground_key(district_id: String) -> String:
 static func build_flat_ground(batch, origin: Vector2, size_v: float, district_id: String) -> void:
 	var key := ground_key(district_id)
 	var g = batch.geo(key, MatLib.m(key))
-	g.add_plane(Vector3(origin.x + size_v * 0.5, 0, origin.y + size_v * 0.5), Vector2(size_v, size_v), 0.25)
+	var center := Vector3(origin.x + size_v * 0.5, 0, origin.y + size_v * 0.5)
+	g.add_plane(center, Vector2(size_v, size_v), 0.25)
+	batch.add_collider(Vector3(center.x, -0.6, center.z), Vector3(size_v, 1.2, size_v))
 
 
 ## Roads every ROAD_SPACING meters with sidewalks and glowing lane markings.

@@ -175,9 +175,13 @@ func _build_chunk(cx: int, cz: int, key: String) -> void:
 	loaded_count += 1
 	for pad in meta["pads"]:
 		pads.append(pad)
+	var spawned := []
 	for poi in meta["pois"]:
 		pois.append(poi)
-		_spawn_interactable(poi)
+		var inode = _spawn_interactable(poi)
+		if inode != null:
+			spawned.append(inode)
+	chunks[key]["interactables"] = spawned
 	# mansions located in this chunk are owned by the mansion system
 	for mdef in WorldData.MANSIONS:
 		var mp: Vector3 = mdef["pos"]
@@ -193,6 +197,10 @@ func _free_chunk(key: String) -> void:
 		pads.erase(pad)
 	for poi in meta["pois"]:
 		pois.erase(poi)
+	for inode in entry.get("interactables", []):
+		if is_instance_valid(inode):
+			interactables.erase(inode)
+			inode.queue_free()
 	for mdef in WorldData.MANSIONS:
 		var mp: Vector3 = mdef["pos"]
 		if int(floor(mp.x / WorldData.CHUNK_SIZE)) == int(key.split("_")[0]) and int(floor(mp.z / WorldData.CHUNK_SIZE)) == int(key.split("_")[1]):
@@ -208,10 +216,10 @@ func _free_chunk(key: String) -> void:
 	chunks.erase(key)
 
 
-func _spawn_interactable(poi: Dictionary) -> void:
+func _spawn_interactable(poi: Dictionary) -> Node3D:
 	var kind := str(poi.get("kind", ""))
 	if kind in ["info", "district"]:
-		return
+		return null
 	var node = Interactable.new()
 	node.position = poi["pos"]
 	var prompt := str(poi.get("label", "Use"))
@@ -235,6 +243,7 @@ func _spawn_interactable(poi: Dictionary) -> void:
 	node.setup(prompt, kind, poi, icon)
 	add_child(node)
 	interactables.append(node)
+	return node
 
 
 func _update_sites() -> void:

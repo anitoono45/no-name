@@ -11,8 +11,10 @@ func _report(gw, tag: String) -> void:
 	var groups := get_tree().get_nodes_in_group("interactable").size()
 	print("SMOKE:", tag, " chunks=", gw.world.chunks.size(), " queue=", gw.world.load_queue.size(),
 		" zone=", gw.world.zone, " stream_timer=", snappedf(gw.world.stream_timer, 0.01),
-		" poi=", gw.world.pois.size(), " interactables=", groups,
-		" fps=", int(Engine.get_frames_per_second()))
+		" poi=", gw.world.pois.size(), " pads=", gw.world.pads.size(), " interactables=", groups,
+		" py=", snappedf(gw.player.global_position.y, 0.1), " fps=", int(Engine.get_frames_per_second()))
+	if gw.player.global_position.y < -4.0 and gw.world.zone == "ground":
+		failures.append("player fell through ground (" + tag + ")")
 
 
 func _ready() -> void:
